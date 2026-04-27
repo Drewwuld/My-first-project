@@ -1,146 +1,173 @@
 document.addEventListener('DOMContentLoaded', () => {
-  // DOM Elements
-  const todoInput = document.getElementById('todo-input');
+  const foodInput = document.getElementById('food-input');
+  const caloriesInput = document.getElementById('calories-input');
   const addBtn = document.getElementById('add-btn');
-  const todoList = document.getElementById('todo-list');
-  const taskStats = document.getElementById('task-stats');
-  const filterBtns = document.querySelectorAll('.filter-btn');
-  const clearCompletedBtn = document.getElementById('clear-completed');
+  const foodList = document.getElementById('food-list');
+  const consumedSpan = document.getElementById('consumed-calories');
+  const goalSpan = document.getElementById('goal-calories');
+  const progressFill = document.getElementById('progress-fill');
+  const remainingText = document.getElementById('remaining-text');
+  const dateDisplay = document.getElementById('date-display');
+  const setGoalBtn = document.getElementById('set-goal-btn');
+  const clearTodayBtn = document.getElementById('clear-today');
+  const goalModal = document.getElementById('goal-modal');
+  const goalInput = document.getElementById('goal-input');
+  const cancelGoalBtn = document.getElementById('cancel-goal');
+  const saveGoalBtn = document.getElementById('save-goal');
 
-  // State
-  let todos = JSON.parse(localStorage.getItem('todos')) || [];
-  let currentFilter = 'all'; // all, active, completed
+  const getTodayKey = () => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  };
 
-  // Initial render
-  renderTodos();
+  let dailyGoal = parseInt(localStorage.getItem('calorieGoal')) || 2000;
+  let todayEntries = [];
 
-  // Event Listeners
-  addBtn.addEventListener('click', addTodo);
-  todoInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') addTodo();
-  });
+  function loadTodayData() {
+    const key = getTodayKey();
+    const stored = localStorage.getItem(`calories_${key}`);
+    todayEntries = stored ? JSON.parse(stored) : [];
+  }
 
-  filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      // Update active class
-      filterBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      
-      // Update filter
-      currentFilter = btn.dataset.filter;
-      renderTodos();
-    });
-  });
+  function saveTodayData() {
+    const key = getTodayKey();
+    localStorage.setItem(`calories_${key}`, JSON.stringify(todayEntries));
+  }
 
-  clearCompletedBtn.addEventListener('click', () => {
-    todos = todos.filter(todo => !todo.completed);
-    saveAndRender();
-  });
+  function updateDateDisplay() {
+    const today = new Date();
+    const options = { weekday: 'long', month: 'long', day: 'numeric' };
+    dateDisplay.textContent = today.toLocaleDateString('en-US', options);
+  }
 
-  // Functions
-  function addTodo() {
-    const text = todoInput.value.trim();
-    if (text === '') return;
+  function updateProgress() {
+    const consumed = todayEntries.reduce((sum, entry) => sum + entry.calories, 0);
+    const remaining = dailyGoal - consumed;
+    const percentage = Math.min((consumed / dailyGoal) * 100, 100);
 
-    const newTodo = {
-      id: Date.now().toString(),
-      text,
-      completed: false
-    };
+    consumedSpan.textContent = consumed;
+    goalSpan.textContent = dailyGoal;
+    progressFill.style.width = `${percentage}%`;
 
-    todos.unshift(newTodo);
-    todoInput.value = '';
-    
-    // Switch to 'all' or 'active' filter when adding a new item if currently on 'completed'
-    if (currentFilter === 'completed') {
-      currentFilter = 'all';
-      filterBtns.forEach(b => b.classList.remove('active'));
-      document.querySelector('[data-filter="all"]').classList.add('active');
+    if (consumed > dailyGoal) {
+      progressFill.classList.add('over');
+      const over = consumed - dailyGoal;
+      remainingText.textContent = `${over} cal over goal`;
+      remainingText.style.color = '#f59e0b';
+    } else {
+      progressFill.classList.remove('over');
+      remainingText.textContent = `${remaining} cal remaining`;
+      remainingText.style.color = '';
     }
-    
-    saveAndRender();
   }
 
-  function toggleTodo(id) {
-    todos = todos.map(todo => 
-      todo.id === id ? { ...todo, completed: !todo.completed } : todo
-    );
-    saveAndRender();
-  }
+  function renderFoodList() {
+    foodList.innerHTML = '';
 
-  function deleteTodo(id, element) {
-    // Add fadeOut animation class
-    element.classList.add('fadeOut');
-    
-    // Wait for animation to finish before removing from array and re-rendering
-    setTimeout(() => {
-      todos = todos.filter(todo => todo.id !== id);
-      saveAndRender();
-    }, 300);
-  }
-
-  function saveTodos() {
-    localStorage.setItem('todos', JSON.stringify(todos));
-  }
-
-  function saveAndRender() {
-    saveTodos();
-    renderTodos();
-  }
-
-  function updateStats() {
-    const activeTasks = todos.filter(todo => !todo.completed).length;
-    taskStats.textContent = `${activeTasks} task${activeTasks !== 1 ? 's' : ''} left`;
-    
-    // Show/hide clear completed button
-    const hasCompleted = todos.some(todo => todo.completed);
-    clearCompletedBtn.style.display = hasCompleted ? 'block' : 'none';
-  }
-
-  function renderTodos() {
-    todoList.innerHTML = '';
-
-    const filteredTodos = todos.filter(todo => {
-      if (currentFilter === 'active') return !todo.completed;
-      if (currentFilter === 'completed') return todo.completed;
-      return true; // all
-    });
-
-    if (filteredTodos.length === 0) {
-      todoList.innerHTML = `<div class="empty-state">No tasks found.</div>`;
-      updateStats();
+    if (todayEntries.length === 0) {
+      foodList.innerHTML = '<div class="empty-state">No food logged yet today.</div>';
       return;
     }
 
-    filteredTodos.forEach(todo => {
+    todayEntries.slice().reverse().forEach((entry, index) => {
       const li = document.createElement('li');
-      li.className = `todo-item ${todo.completed ? 'completed' : ''}`;
-      
+      li.className = 'food-item';
       li.innerHTML = `
-        <label class="checkbox-container">
-          <input type="checkbox" ${todo.completed ? 'checked' : ''}>
-          <span class="checkmark"></span>
-        </label>
-        <span class="todo-text">${escapeHTML(todo.text)}</span>
-        <button class="delete-btn" aria-label="Delete task">
+        <span class="food-name">${escapeHTML(entry.name)}</span>
+        <span class="food-calories">${entry.calories} cal</span>
+        <button class="delete-btn" aria-label="Delete">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
         </button>
       `;
 
-      // Event listeners for items
-      const checkbox = li.querySelector('input[type="checkbox"]');
-      checkbox.addEventListener('change', () => toggleTodo(todo.id));
-
       const deleteBtn = li.querySelector('.delete-btn');
-      deleteBtn.addEventListener('click', () => deleteTodo(todo.id, li));
+      const actualIndex = todayEntries.length - 1 - index;
+      deleteBtn.addEventListener('click', () => deleteFood(actualIndex, li));
 
-      todoList.appendChild(li);
+      foodList.appendChild(li);
     });
-
-    updateStats();
   }
 
-  // Utility to prevent XSS
+  function addFood() {
+    const name = foodInput.value.trim();
+    const calories = parseInt(caloriesInput.value);
+
+    if (name === '' || isNaN(calories) || calories < 0) return;
+
+    todayEntries.push({ name, calories });
+    foodInput.value = '';
+    caloriesInput.value = '';
+    foodInput.focus();
+
+    saveTodayData();
+    renderFoodList();
+    updateProgress();
+  }
+
+  function deleteFood(index, element) {
+    element.classList.add('fadeOut');
+    setTimeout(() => {
+      todayEntries.splice(index, 1);
+      saveTodayData();
+      renderFoodList();
+      updateProgress();
+    }, 300);
+  }
+
+  function openGoalModal() {
+    goalInput.value = dailyGoal;
+    goalModal.classList.add('show');
+  }
+
+  function closeGoalModal() {
+    goalModal.classList.remove('show');
+  }
+
+  function saveGoal() {
+    const newGoal = parseInt(goalInput.value);
+    if (newGoal && newGoal >= 500) {
+      dailyGoal = newGoal;
+      localStorage.setItem('calorieGoal', newGoal);
+      updateProgress();
+    }
+    closeGoalModal();
+  }
+
+  function clearToday() {
+    todayEntries = [];
+    saveTodayData();
+    renderFoodList();
+    updateProgress();
+  }
+
+  // Event Listeners
+  addBtn.addEventListener('click', addFood);
+  foodInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') addFood();
+  });
+  caloriesInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') addFood();
+  });
+
+  setGoalBtn.addEventListener('click', openGoalModal);
+  clearTodayBtn.addEventListener('click', clearToday);
+  cancelGoalBtn.addEventListener('click', closeGoalModal);
+  saveGoalBtn.addEventListener('click', saveGoal);
+
+  goalModal.addEventListener('click', (e) => {
+    if (e.target === goalModal) closeGoalModal();
+  });
+
+  goalInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') saveGoal();
+  });
+
+  // Initialize
+  loadTodayData();
+  updateDateDisplay();
+  renderFoodList();
+  updateProgress();
+
   function escapeHTML(str) {
     const div = document.createElement('div');
     div.textContent = str;

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tasks - Dynamic Todo App</title>
-  <meta name="description" content="A beautiful and dynamic vanilla JavaScript Todo Application.">
+  <title>Calorie Tracker</title>
+  <meta name="description" content="A beautiful calorie tracking app.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -13,31 +13,48 @@
 <body>
   <main class="app-container">
     <header class="app-header">
-      <h1>My Tasks</h1>
-      <p id="task-stats">0 tasks left</p>
+      <h1>Calorie Tracker</h1>
+      <p id="date-display"></p>
     </header>
 
+    <div class="progress-card">
+      <div class="progress-header">
+        <span class="consumed-label">Consumed</span>
+        <span id="calorie-summary"><span id="consumed-calories">0</span> / <span id="goal-calories">2000</span> cal</span>
+      </div>
+      <div class="progress-bar">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+      <p id="remaining-text" class="remaining-text">2000 cal remaining</p>
+    </div>
+
     <div class="input-group">
-      <input type="text" id="todo-input" placeholder="What needs to be done?" autocomplete="off" />
-      <button id="add-btn" aria-label="Add Task">
+      <input type="text" id="food-input" placeholder="Food name" autocomplete="off" />
+      <input type="number" id="calories-input" placeholder="Calories" min="0" />
+      <button id="add-btn" aria-label="Add Food">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
       </button>
     </div>
 
-    <div class="filters">
-      <button class="filter-btn active" data-filter="all">All</button>
-      <button class="filter-btn" data-filter="active">Active</button>
-      <button class="filter-btn" data-filter="completed">Completed</button>
-    </div>
-
-    <ul id="todo-list" class="todo-list">
-      <!-- Todo items will be injected here by JS -->
+    <ul id="food-list" class="food-list">
     </ul>
-    
-    <div class="actions">
-      <button id="clear-completed" class="clear-btn">Clear completed</button>
+
+    <div class="settings-row">
+      <button id="set-goal-btn" class="goal-btn">Set Daily Goal</button>
+      <button id="clear-today" class="clear-btn">Clear Today</button>
     </div>
   </main>
+
+  <div id="goal-modal" class="modal">
+    <div class="modal-content">
+      <h2>Set Daily Calorie Goal</h2>
+      <input type="number" id="goal-input" placeholder="e.g. 2000" min="500" />
+      <div class="modal-actions">
+        <button id="cancel-goal" class="cancel-btn">Cancel</button>
+        <button id="save-goal" class="save-btn">Save</button>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
